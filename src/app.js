@@ -69,7 +69,7 @@ function calLine() {
 }
 function calendarPanel() {
   const S = state.settings, on = !!S.calendar, expired = on && ui.cal.status === "needauth";
-  return '<div class="panel"><h2>Google Agenda</h2><p class="hint">Mostra em Hoje os eventos do dia das suas agendas. É só leitura: o ProFoco não cria, altera nem apaga eventos, e os eventos não são salvos no Drive.</p>' +
+  return '<div class="panel"><h2>Google Agenda</h2><p class="hint">Mostra em Tarefas os eventos do dia das suas agendas. É só leitura: o ProFoco não cria, altera nem apaga eventos, e os eventos não são salvos no Drive.</p>' +
     '<p class="sync-line"><span class="dot"></span><span id="cal-line">' + esc(calLine()) + "</span></p>" +
     '<div class="row">' + (on ? (expired ? '<button class="btn primary" data-act="calconnect">Reconectar</button>' : '<button class="btn" data-act="calrefresh">Atualizar agora</button>') + '<button class="btn ghost danger" data-act="caloff">Desconectar</button>' : '<button class="btn primary" data-act="calconnect">Conectar Google Agenda</button>') + "</div></div>";
 }
@@ -139,7 +139,7 @@ function migrate(s) {
 }
 let state = null;
 let ctx = { store: null, user: null };
-const ui = { syncStatus: "", syncDetail: "", view: "hoje", step: null, feel: [], swap: false, weekOff: 0, revOff: 0, wipe: false, afterDone: null, timer: null, restoreOpen: false, sel: null, edit: null, divide: null, confirmDel: null, newPlanNode: "", newColor: "", lockConfirm: false, extraOpen: false, pMenu: null, daysOpen: false, lastTask: null, branch: null, pEdit: null, pDel: null, pFilter: "Todas" };
+const ui = { syncStatus: "", syncDetail: "", view: "rotina", step: null, feel: [], swap: false, weekOff: 0, revOff: 0, wipe: false, afterDone: null, timer: null, restoreOpen: false, sel: null, edit: null, divide: null, confirmDel: null, newPlanNode: "", newColor: "", lockConfirm: false, extraOpen: false, pMenu: null, daysOpen: false, lastTask: null, branch: null, pEdit: null, pDel: null, pFilter: "Todas" };
 ui.cal = { events: [], status: "idle", day: null };
 
 /* ---------- persistence (injetada) ---------- */
@@ -369,7 +369,7 @@ function metaText(i) { return i.node && node(i.node) ? esc(node(i.node).title) :
 
 /* ---------- HOJE ---------- */
 function allTasksDone(k) { const p = peekPlan(k); return p.items.length > 0 && p.items.every(i => i.done); }
-function vHoje() {
+function vTarefas() {
   const now = new Date(), k = dayKey(now), l = L(k), S = state.settings, plan = peekPlan(k);
   const done = l.s || 0, tn = plan.items.length, td = plan.items.filter(i => i.done).length;
   let banner = "";
@@ -380,14 +380,43 @@ function vHoje() {
   else if (done >= S.goal) banner = '<div class="banner mint"><b>Meta de pomodoros cumprida.</b> Se parar agora, a próxima largada fica mais fácil.</div>';
   const pinned = state.plans.filter(p => p.active && p.pinned);
   return '<section class="view">' +
-    '<div class="head"><div><p class="eyebrow">' + esc(fmtLong.format(now)) + '</p><h1>Hoje</h1></div>' +
+    '<div class="head"><div><p class="eyebrow">' + esc(fmtLong.format(now)) + '</p><h1>Tarefas</h1></div>' +
     '<p class="daysum"><b>' + td + "/" + tn + "</b> tarefas · <b>" + done + "/" + S.goal + "</b> pomodoros</p></div>" +
     focusCard() + planPanel(k) + agendaHTML() + banner +
-    habitsPanel() +
+    '<div class="panel">' + prodCard() + "</div>" +
     (pinned.length ? '<div class="panel"><div class="panel-head"><h2>Se–então em destaque</h2><button class="btn small ghost" data-act="nav" data-v="seentao">Ver todos</button></div><ul class="plans-list">' +
       pinned.map(p => '<li style="background:var(--' + (PCAT_COLOR[p.cat] || "sky") + ')"><span><b>' + esc(p.a) + ",</b> " + esc(p.b) + '.</span><button class="btn small" data-act="puse" data-id="' + p.id + '">Usei</button></li>').join("") +
     "</ul></div>" : "") +
-    '<details class="why"><summary>Por que funciona assim?</summary><p><b>Por que listar as tarefas antes?</b> Decidir de antemão o que fazer aproxima a intenção da ação (Gollwitzer e Sheeran, 2006). <b>Por que o descanso longo?</b> Sessões curtas de foco com pausas regulares tornam o trabalho sustentável (Boice, 1989, 1997); a cada 4 pomodoros a pausa é mais longa. <b>Por que acompanhar sequências?</b> Registrar o progresso aumenta o alcance de metas (Harkin et al., 2016), e falhar um dia não interrompe a formação do hábito (Lally et al., 2010).</p></details>' +
+    '<details class="why"><summary>Por que funciona assim?</summary><p><b>Por que listar as tarefas antes?</b> Decidir de antemão o que fazer aproxima a intenção da ação (Gollwitzer e Sheeran, 2006). <b>Por que o descanso longo?</b> Sessões curtas de foco com pausas regulares tornam o trabalho sustentável (Boice, 1989, 1997); a cada 4 pomodoros a pausa é mais longa. <b>Por que acompanhar sequências?</b> Registrar o progresso aumenta o alcance de metas (Harkin et al., 2016).</p></details>' +
+    "</section>";
+}
+function rotinaHead(sub) {
+  return '<div class="head"><div><p class="eyebrow">' + esc(fmtLong.format(new Date())) + '</p><h1>Rotina</h1></div>' +
+    '<div class="seg" role="group" aria-label="Seções da rotina"><button data-act="nav" data-v="rotina" aria-pressed="' + (sub === "hoje") + '">Hoje</button><button data-act="nav" data-v="habitos" aria-pressed="' + (sub === "gerenciar") + '">Gerenciar hábitos</button></div></div>';
+}
+function vRotina() {
+  const k = todayKey(), feitos = state.habits.filter(h => hDone(k, h)).length;
+  return '<section class="view">' + rotinaHead("hoje") +
+    (state.habits.length ? '<p class="daysum"><b>' + feitos + "/" + state.habits.length + "</b> hábitos feitos hoje</p>" : "") +
+    habitsPanel() +
+    '<details class="why"><summary>Por que funciona assim?</summary><p><b>Por que poucos hábitos?</b> Hábitos levam em média cerca de dois meses para ficar automáticos, com muita variação entre pessoas (Lally et al., 2010). <b>Por que marcar todo dia?</b> Registrar o progresso aumenta o alcance de metas (Harkin et al., 2016), e falhar um dia não interrompe a formação do hábito (Lally et al., 2010).</p></details>' +
+    "</section>";
+}
+function vHabitos() {
+  return '<section class="view">' + rotinaHead("gerenciar") +
+    '<div class="panel"><h2>Seus hábitos</h2><p class="hint">Escolha poucos. Hábitos levam em média cerca de dois meses para ficar automáticos, com muita variação entre pessoas (Lally et al., 2010).</p>' +
+      '<div class="habs">' + state.habits.map(h => '<div class="habcard" style="--hc:var(--' + h.color + '-ink)">' +
+        '<div class="habcard-top"><input type="text" data-field="hname" data-id="' + h.id + '" value="' + esc(h.name) + '" aria-label="Nome do hábito"><button class="btn small ghost danger" data-act="hdel" data-id="' + h.id + '">Remover</button></div>' +
+        '<div class="habcard-grid">' +
+        '<div class="field"><span class="lab">Cor</span><div class="cpick">' + COLORS.map(c => '<button class="sw" style="background:var(--' + c + ');border-color:var(--' + c + '-ink)" data-act="hcolor" data-id="' + h.id + '" data-c="' + c + '" aria-pressed="' + (h.color === c) + '" aria-label="' + COLOR_NAMES[c] + '" title="' + COLOR_NAMES[c] + '"></button>').join("") + "</div></div>" +
+        '<div class="field"><span class="lab">Tipo</span><select data-field="hkind" data-id="' + h.id + '" aria-label="Tipo"><option value="check"' + (h.kind === "check" ? " selected" : "") + '>Feito / não feito</option><option value="count"' + (h.kind === "count" ? " selected" : "") + ">Quantidade</option></select></div>" +
+        '<div class="field"><span class="lab">Frequência</span><select data-field="hper" data-id="' + h.id + '" aria-label="Frequência"><option value="day"' + (h.per === "day" ? " selected" : "") + '>Todo dia</option><option value="week"' + (h.per === "week" ? " selected" : "") + ">Vezes por semana</option></select></div>" +
+        (h.per === "day" && h.kind === "check" ? "" : '<div class="field"><span class="lab">' + (h.per === "week" ? "Vezes na semana" : "Meta por dia") + '</span><input type="number" min="1" max="999" data-field="hn" data-id="' + h.id + '" value="' + h.n + '" aria-label="Meta"></div>') +
+        (h.kind === "count" ? '<div class="field"><span class="lab">Unidade</span><input type="text" data-field="hunit" data-id="' + h.id + '" value="' + esc(h.unit || "") + '" placeholder="ex.: páginas" aria-label="Unidade"></div>' : "") +
+        "</div></div>").join("") + "</div>" +
+      (state.habits.length ? "" : '<p class="hint">Nenhum hábito ainda. Crie o primeiro abaixo.</p>') +
+      '<div class="row"><input type="text" class="grow" id="hab-in" placeholder="Novo hábito: ex. meditar 5 minutos" aria-label="Novo hábito"><button class="btn primary" data-act="hadd">Adicionar hábito</button></div></div>' +
+    '<div class="panel"><h2>Horário de acordar</h2><p class="hint">Usado no hábito “Acordar no horário”.</p><div class="settings"><div class="field"><label for="s-wake">Horário fixo de acordar</label><input id="s-wake" type="time" data-field="set" data-k="wake" value="' + esc(state.settings.wake) + '"></div></div></div>' +
     "</section>";
 }
 function suggestions(k) {
@@ -532,12 +561,12 @@ function habitCard(h) {
 }
 function habitsPanel() {
   const k = todayKey();
-  const showProd = !allTasksDone(k);
-  const pending = state.habits.filter(h => !hDone(k, h));
-  const head = '<div class="panel-head"><h2>Hábitos de hoje</h2><button class="btn small ghost" data-act="nav" data-v="ajustes">Gerenciar hábitos</button></div>';
-  if (!showProd && !pending.length) return '<div class="panel">' + head + '<div class="allset">Tarefas e hábitos de hoje concluídos. Tudo volta amanhã.</div></div>';
-  const right = pending.length ? pending.map(habitCard).join("") : '<div class="allset">Todos os hábitos de hoje estão feitos. Eles voltam amanhã.</div>';
-  return '<div class="panel">' + head + '<div class="hgrid' + (showProd ? "" : " noprod") + '">' + (showProd ? prodCard() : "") + '<div class="habits">' + right + "</div></div></div>";
+  const pending = state.habits.filter(h => !hDone(k, h)), feitos = state.habits.filter(h => hDone(k, h));
+  const head = '<div class="panel-head"><h2>Hábitos de hoje</h2></div>';
+  if (!state.habits.length) return '<div class="panel">' + head + '<p class="hint">Você ainda não escolheu hábitos.</p><button class="btn primary" data-act="nav" data-v="habitos" style="justify-self:start">Criar o primeiro hábito</button></div>';
+  const body = pending.length ? '<div class="habits">' + pending.map(habitCard).join("") + "</div>" : '<div class="allset">Todos os hábitos de hoje estão feitos. Eles voltam amanhã.</div>';
+  const doneList = feitos.length && pending.length ? '<p class="hint">Já feitos hoje: ' + feitos.map(h => esc(h.name)).join(", ") + ".</p>" : "";
+  return '<div class="panel">' + head + body + doneList + "</div>";
 }
 
 /* ---------- OBJETIVOS ---------- */
@@ -817,7 +846,7 @@ function vSeEntao() {
     }
     const color = PCAT_COLOR[p.cat] || "lilac";
     return '<div class="pcard' + (p.active ? "" : " paused") + '" style="border-left-color:var(--' + color + '-ink)">' +
-      '<div class="row"><span class="chip ' + color + '">' + esc(p.cat) + "</span>" + (!p.active ? '<span class="chip plain">pausado</span>' : (p.pinned ? '<span class="chip">no Hoje</span>' : "")) + "</div>" +
+      '<div class="row"><span class="chip ' + color + '">' + esc(p.cat) + "</span>" + (!p.active ? '<span class="chip plain">pausado</span>' : (p.pinned ? '<span class="chip">em Tarefas</span>' : "")) + "</div>" +
       '<p class="ptext"><b>' + esc(p.a || "…") + ",</b> " + esc(p.b || "…") + ".</p>" +
       '<p class="hint">' + (p.uses ? "Usado " + plural(p.uses, "vez", "vezes") + (p.last ? " · última vez em " + fmtShort(new Date(p.last)) : "") + " · " + usedLast7(p) + " nos últimos 7 dias" : "Ainda não usado") + "</p>" +
       (ui.pDel === p.id ? '<div class="row"><span class="hint">Apagar este plano?</span><button class="btn small danger" data-act="pdelok" data-id="' + p.id + '">Sim, apagar</button><button class="btn small ghost" data-act="pdelcancel">Cancelar</button></div>' :
@@ -827,7 +856,7 @@ function vSeEntao() {
         '<button class="btn small ghost" data-act="pmenu" data-id="' + p.id + '" aria-expanded="' + (ui.pMenu === p.id) + '">' + (ui.pMenu === p.id ? "Menos opções" : "Mais opções") + "</button>" +
       "</div>" +
       (ui.pMenu === p.id ? '<div class="row more">' +
-        (p.active ? '<button class="btn small" data-act="ppin" data-id="' + p.id + '">' + (p.pinned ? "Tirar do Hoje" : "Mostrar no Hoje") + "</button>" : "") +
+        (p.active ? '<button class="btn small" data-act="ppin" data-id="' + p.id + '">' + (p.pinned ? "Tirar de Tarefas" : "Mostrar em Tarefas") + "</button>" : "") +
         (p.active ? '<button class="btn small" data-act="pactive" data-id="' + p.id + '">Pausar</button>' : "") +
         '<button class="btn small" data-act="pmove" data-d="-1" data-id="' + p.id + '"' + (i === 0 ? " disabled" : "") + ">↑ Subir</button>" +
         '<button class="btn small" data-act="pmove" data-d="1" data-id="' + p.id + '"' + (i === all.length - 1 ? " disabled" : "") + ">↓ Descer</button>" +
@@ -838,11 +867,11 @@ function vSeEntao() {
   return '<section class="view">' +
     '<div class="head"><div><p class="eyebrow">Decida antes, aja depois</p><h1>Se–então</h1></div></div>' +
     '<p class="lead">Um plano se–então liga uma situação concreta a uma ação exata. Quando a situação aparece, você não precisa decidir nada: só executa.</p>' +
-    '<div class="stats">' + tile("lilac", act, "planos ativos") + tile("sky", pin, "em destaque no Hoje") + tile("mint", u7, "usos nos últimos 7 dias") + "</div>" +
+    '<div class="stats">' + tile("lilac", act, "planos ativos") + tile("sky", pin, "em destaque em Tarefas") + tile("mint", u7, "usos nos últimos 7 dias") + "</div>" +
     '<div class="panel"><h2>Novo plano</h2>' +
       '<div class="planrow"><div class="field"><label for="pa">Se / Quando…</label><input type="text" id="pa" placeholder="ex.: Se eu pegar o celular durante um bloco"></div><div class="field"><label for="pb">…então eu</label><input type="text" id="pb" placeholder="ex.: coloco o celular em outro cômodo"></div>' +
       '<div class="field"><label for="pcat">Categoria</label><select id="pcat">' + PCATS.map(c => "<option>" + c + "</option>").join("") + "</select></div></div>" +
-      '<div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><input type="checkbox" id="ppin" checked style="width:20px;height:20px"> Mostrar no Hoje</label><button class="btn primary" data-act="pcreate">Criar plano</button></div>' +
+      '<div class="row" style="justify-content:space-between"><label class="row" style="gap:6px"><input type="checkbox" id="ppin" checked style="width:20px;height:20px"> Mostrar em Tarefas</label><button class="btn primary" data-act="pcreate">Criar plano</button></div>' +
       '<div class="sugg"><p class="hint">Modelos para começar (toque para preencher):</p><div class="row">' + TEMPLATES.map((t, i) => '<button class="chip ' + PCAT_COLOR[t[0]] + '" data-act="ptemplate" data-i="' + i + '">' + esc(t[1]) + "…</button>").join("") + "</div></div>" +
     "</div>" +
     '<div class="row" role="group" aria-label="Filtrar por categoria">' + ["Todas"].concat(PCATS).map(c => '<button class="filter" data-act="pfilter" data-v="' + c + '" aria-pressed="' + (ui.pFilter === c) + '">' + c + "</button>").join("") + "</div>" +
@@ -874,26 +903,15 @@ function vAjustes() {
   const S = state.settings;
   const num = (k, lab, min, max) => '<div class="field"><label for="s-' + k + '">' + lab + '</label><input id="s-' + k + '" type="number" min="' + min + '" max="' + max + '" data-field="set" data-k="' + k + '" value="' + S[k] + '"></div>';
   return '<section class="view">' +
-    '<div class="head"><div><p class="eyebrow">Conta, hábitos e foco</p><h1>Ajustes</h1></div></div>' +
+    '<div class="head"><div><p class="eyebrow">Conta, aparência e foco</p><h1>Ajustes</h1></div></div>' +
     accountPanel() +
     calendarPanel() +
     supportPanel() +
-    '<div class="panel"><h2>Hábitos</h2><p class="hint">Escolha poucos. Hábitos levam em média cerca de dois meses para ficar automáticos, com muita variação entre pessoas (Lally et al., 2010).</p>' +
-      '<div class="habs">' + state.habits.map(h => '<div class="habcard" style="--hc:var(--' + h.color + '-ink)">' +
-        '<div class="habcard-top"><input type="text" data-field="hname" data-id="' + h.id + '" value="' + esc(h.name) + '" aria-label="Nome do hábito"><button class="btn small ghost danger" data-act="hdel" data-id="' + h.id + '">Remover</button></div>' +
-        '<div class="habcard-grid">' +
-        '<div class="field"><span class="lab">Cor</span><div class="cpick">' + COLORS.map(c => '<button class="sw" style="background:var(--' + c + ');border-color:var(--' + c + '-ink)" data-act="hcolor" data-id="' + h.id + '" data-c="' + c + '" aria-pressed="' + (h.color === c) + '" aria-label="' + COLOR_NAMES[c] + '" title="' + COLOR_NAMES[c] + '"></button>').join("") + "</div></div>" +
-        '<div class="field"><span class="lab">Tipo</span><select data-field="hkind" data-id="' + h.id + '" aria-label="Tipo"><option value="check"' + (h.kind === "check" ? " selected" : "") + '>Feito / não feito</option><option value="count"' + (h.kind === "count" ? " selected" : "") + ">Quantidade</option></select></div>" +
-        '<div class="field"><span class="lab">Frequência</span><select data-field="hper" data-id="' + h.id + '" aria-label="Frequência"><option value="day"' + (h.per === "day" ? " selected" : "") + '>Todo dia</option><option value="week"' + (h.per === "week" ? " selected" : "") + ">Vezes por semana</option></select></div>" +
-        (h.per === "day" && h.kind === "check" ? "" : '<div class="field"><span class="lab">' + (h.per === "week" ? "Vezes na semana" : "Meta por dia") + '</span><input type="number" min="1" max="999" data-field="hn" data-id="' + h.id + '" value="' + h.n + '" aria-label="Meta"></div>') +
-        (h.kind === "count" ? '<div class="field"><span class="lab">Unidade</span><input type="text" data-field="hunit" data-id="' + h.id + '" value="' + esc(h.unit || "") + '" placeholder="ex.: páginas" aria-label="Unidade"></div>' : "") +
-        "</div></div>").join("") + "</div>" +
-      '<div class="row"><input type="text" class="grow" id="hab-in" placeholder="Novo hábito: ex. meditar 5 minutos" aria-label="Novo hábito"><button class="btn primary" data-act="hadd">Adicionar hábito</button></div></div>' +
+    '<div class="panel"><div class="panel-head"><h2>Hábitos</h2><button class="btn small" data-act="nav" data-v="habitos">Gerenciar hábitos</button></div><p class="hint">Criar, editar e remover hábitos agora fica em Rotina › Gerenciar hábitos.</p></div>' +
     '<div class="panel"><h2>Aparência</h2><p class="hint">Tema e cor de destaque. A escolha vai junto com seus dados e vale em todos os aparelhos.</p>' +
       '<div class="field"><span class="lab">Tema</span><div class="seg" role="group" aria-label="Tema">' + Object.keys(THEME_NAMES).map(t => '<button data-act="theme" data-v="' + t + '" aria-pressed="' + ((THEME_NAMES[S.theme] ? S.theme : "auto") === t) + '">' + THEME_NAMES[t] + "</button>").join("") + "</div></div>" +
       '<div class="field"><span class="lab">Cor de destaque</span><div class="seg" role="group" aria-label="Cor de destaque">' + ACCENTS.map(c => '<button class="sw" style="background:var(--' + c + ');border-color:var(--' + c + '-ink)" data-act="accent" data-v="' + c + '" aria-pressed="' + ((ACCENTS.includes(S.accent) ? S.accent : "lilac") === c) + '" aria-label="' + COLOR_NAMES[c] + '" title="' + COLOR_NAMES[c] + '"></button>').join("") + "</div></div></div>" +
-    '<div class="panel"><h2>Foco e rotina</h2><div class="settings">' +
-      '<div class="field"><label for="s-wake">Horário fixo de acordar</label><input id="s-wake" type="time" data-field="set" data-k="wake" value="' + esc(S.wake) + '"></div>' +
+    '<div class="panel"><h2>Foco</h2><div class="settings">' +
       num("goal", "Meta diária (pomodoros)", 1, 8) + num("min", "Versão mínima (pomodoros)", 1, 4) + num("focus", "Duração do foco (min)", 10, 50) + num("brk", "Descanso curto (min)", 3, 15) + num("long", "Descanso longo, a cada 4 pomodoros (min)", 5, 60) +
     "</div></div>" +
     '<div class="panel"><h2>Base científica</h2><ul class="refs">' +
@@ -910,8 +928,11 @@ function vAjustes() {
 }
 
 /* ---------- render & routing ---------- */
-const VIEWS = { hoje: vHoje, objetivos: vObjetivos, semana: vSemana, perfil: vPerfil, seentao: vSeEntao, ajustes: vAjustes };
-const ALIAS = { mapa: "objetivos", planos: "ajustes", revisao: "semana" };
+const VIEWS = { rotina: vRotina, habitos: vHabitos, tarefas: vTarefas, objetivos: vObjetivos, semana: vSemana, perfil: vPerfil, seentao: vSeEntao, ajustes: vAjustes };
+const ALIAS = { hoje: "tarefas", pomodoro: "tarefas", mapa: "objetivos", planos: "ajustes", revisao: "semana" };
+/** Subtelas que acendem a aba da tela principal. */
+const TAB_OF = { habitos: "rotina" };
+const DEFAULT_VIEW = "rotina";
 function fitTrees() {
   document.querySelectorAll(".tree-scroll").forEach(sc => {
     const tr = sc.firstElementChild; if (!tr) return;
@@ -929,20 +950,20 @@ function updatePill() {
   pill.classList.toggle("paused", !!t.paused);
   const it = timerItem();
   $("#timer-pill-t").textContent = fmtMs(timeLeft()) + (t.phase === "break" ? (t.long ? " · descanso longo" : " · descanso") : (t.paused ? " · pausado" : ""));
-  pill.title = (t.phase === "focus" ? "Foco" : "Descanso") + (it ? ": " + it.title : "") + ". Toque para voltar ao Hoje.";
+  pill.title = (t.phase === "focus" ? "Foco" : "Descanso") + (it ? ": " + it.title : "") + ". Toque para voltar a Tarefas.";
 }
 function render() {
   let html = VIEWS[ui.view]();
   if (SUPPORT_VIEWS.includes(ui.view)) html = html.replace(/<\/section>\s*$/, supportLine() + "</section>");
   $("#app").innerHTML = html;
   updatePill();
-  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.v === ui.view ? "page" : "false"));
+  document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-current", b.dataset.v === (TAB_OF[ui.view] || ui.view) ? "page" : "false"));
   if (ui.view === "objetivos") fitTrees();
 }
 function go(v) {
   const orig = v;
   v = ALIAS[v] || v;
-  if (!VIEWS[v]) v = "hoje";
+  if (!VIEWS[v]) v = DEFAULT_VIEW;
   ui.view = v; ui.pMenu = null;
   try { if (location.hash !== "#" + v) history.replaceState(null, "", "#" + v); } catch (e) {}
   render(); window.scrollTo(0, 0);
@@ -1287,7 +1308,7 @@ export function startApp(c) {
   cal.prepare().catch(() => {});
   if (state.settings.calendar) { ui.cal.day = todayKey(); ui.cal.events = cal.loadCache(ui.cal.day); refreshAgenda(); }
   const v = location.hash.slice(1);
-  ui.view = VIEWS[ALIAS[v] || v] ? (ALIAS[v] || v) : "hoje";
+  ui.view = VIEWS[ALIAS[v] || v] ? (ALIAS[v] || v) : DEFAULT_VIEW;
   render();
   setStatus(ui.syncStatus || (c.user ? "syncing" : "local"));
 }

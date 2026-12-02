@@ -13,7 +13,7 @@ HTML + CSS + JavaScript puro (módulos ES, **sem build, sem dependências**). Lo
 ## Mapa de arquivos
 | Arquivo | Papel |
 | --- | --- |
-| `index.html` | Casca: cabeçalho, abas, `<main id="app">`, carrega GIS e `src/main.js` |
+| `index.html` | Casca: cabeçalho, abas (Rotina, Tarefas, Objetivos, Semana, Perfil, Se–então), `<main id="app">`, carrega GIS e `src/main.js` |
 | `src/config.js` | `GOOGLE_CLIENT_ID`, nome do arquivo no Drive, escopos |
 | `src/main.js` | Boot: tela de login, modo sem conta, cria o store e chama `startApp` |
 | `src/auth.js` | GIS token client: `initAuth`, `requestToken`, `getToken`, `fetchUser` |
@@ -31,7 +31,7 @@ HTML + CSS + JavaScript puro (módulos ES, **sem build, sem dependências**). Lo
 - **Render**: cada tela é uma função `vNome()` que devolve HTML em string; `render()` troca o conteúdo de `#app`. Sempre use `esc()` em texto do usuário.
 - **Eventos por delegação**: botões têm `data-act="..."` (tratados no `switch` do listener de `click`); campos têm `data-field="..."` (listeners de `input`/`change`). Para uma ação nova, adicione o `data-act` no HTML e um `case` no switch.
 - **Salvar**: depois de mudar `state`, chame `save()` (atualiza `updatedAt` e entrega ao store). Não chame `render()` dentro de listeners de `input` (perde o foco do campo).
-- Abas: `hoje`, `objetivos`, `semana` (inclui a revisão semanal), `perfil`, `seentao`, `ajustes`. Rotas por `#hash`; `ALIAS` mantém links antigos.
+- Abas: `rotina` (lista dos hábitos do dia; subtela `habitos` = criar/editar/remover hábitos, acende a aba Rotina via `TAB_OF`), `tarefas` (tarefas do dia + Pomodoro + agenda + se–então em destaque), `objetivos`, `semana` (inclui a revisão semanal), `perfil`, `seentao`, `ajustes`. Tela inicial: `DEFAULT_VIEW` (`rotina`). Rotas por `#hash`; `ALIAS` mantém links antigos (`#hoje` → `tarefas`).
 
 ## Sincronização (`src/storage.js`)
 - Cada mudança grava no `localStorage` na hora (`profoco:data:<sub>`) e vai ao Drive após 1,5 s sem mudanças.
