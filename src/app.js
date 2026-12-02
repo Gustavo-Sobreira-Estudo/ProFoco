@@ -392,7 +392,7 @@ function vTarefas() {
 }
 function rotinaHead(sub) {
   return '<div class="head"><div><p class="eyebrow">' + esc(fmtLong.format(new Date())) + '</p><h1>Rotina</h1></div>' +
-    '<div class="seg" role="group" aria-label="Seções da rotina"><button data-act="nav" data-v="rotina" aria-pressed="' + (sub === "hoje") + '">Hoje</button><button data-act="nav" data-v="habitos" aria-pressed="' + (sub === "gerenciar") + '">Gerenciar hábitos</button></div></div>';
+    '<div class="seg" role="group" aria-label="Seções da rotina"><button data-act="nav" data-v="rotina" aria-pressed="' + (sub === "hoje") + '">Hoje</button><button data-act="nav" data-v="habitos" aria-pressed="' + (sub === "gerenciar") + '">Gerenciar</button></div></div>';
 }
 function vRotina() {
   const k = todayKey(), feitos = state.habits.filter(h => hDone(k, h)).length;
@@ -548,25 +548,25 @@ function prodCard() {
     weekStrip(focusDone, "lilac") +
     "</div>";
 }
-function habitCard(h) {
-  const k = todayKey(), S = state.settings, v = hv(k, h), test = kk => hDone(kk, h);
-  let ctl;
-  if (h.kind === "count") ctl = '<label class="numin">Hoje <input type="number" min="0" max="9999" data-field="habitnum" data-id="' + h.id + '" value="' + (Number(v) || "") + '" placeholder="0" aria-label="' + esc(h.name) + ' hoje"> ' + esc(h.unit || "") + "</label>";
-  else ctl = '<button class="toggle" style="--hc:var(--' + h.color + '-ink)" data-act="habit" data-id="' + h.id + '">✓ Feito</button>';
-  const stats = h.per === "week"
-    ? '<div class="hstat"><span><b>' + weekCount(mondayOf(new Date()), h) + "/" + h.n + "</b>nesta semana</span><span><b>" + weeklyStreak(h) + "</b>semanas seguidas</span></div>"
-    : '<div class="hstat"><span><b>' + dailyStreak(test) + "</b>dias seguidos</span><span><b>" + bestDaily(test) + "</b>recorde</span></div>";
-  const sub = h.wake ? "até " + esc(S.wake) : (h.kind === "count" ? "meta: " + h.n + " " + esc(h.unit || "") + (h.per === "week" ? " na semana" : " por dia") : (h.per === "week" ? h.n + "× por semana" : "todo dia"));
-  return '<div class="habit"><div class="habit-top"><div><div class="habit-name"><span class="swatch" style="background:var(--' + h.color + '-ink)"></span>' + esc(h.name) + '</div><span class="hint">' + sub + "</span></div>" + ctl + "</div>" + stats + weekStrip(test, h.color) + "</div>";
+/* Rotina: um hábito por linha (cor · nome e progresso · controle), na ordem escolhida em Gerenciar hábitos. */
+function habitLine(h) {
+  const k = todayKey(), S = state.settings, v = hv(k, h), test = kk => hDone(kk, h), ok = hDone(k, h);
+  const sub = h.wake ? "até " + esc(S.wake) : (h.kind === "count" ? h.n + " " + esc(h.unit || "") + (h.per === "week" ? " na semana" : " por dia") : (h.per === "week" ? h.n + "× por semana" : "todo dia"));
+  const prog = h.per === "week" ? weekCount(mondayOf(new Date()), h) + "/" + h.n + " nesta semana" : plural(dailyStreak(test), "dia seguido", "dias seguidos");
+  const ctl = h.kind === "count"
+    ? '<label class="hnum"><input type="number" inputmode="numeric" min="0" max="9999" data-field="habitnum" data-id="' + h.id + '" value="' + (Number(v) || "") + '" placeholder="0" aria-label="' + esc(h.name) + ' hoje, em ' + esc(h.unit || "unidades") + '"><span>' + esc(h.unit || "") + "</span></label>"
+    : '<button class="hcheck" data-act="habit" data-id="' + h.id + '" aria-pressed="' + ok + '" aria-label="' + esc(h.name) + (ok ? ": feito hoje (toque para desfazer)" : ": marcar como feito") + '"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></button>';
+  return '<li class="hline' + (ok ? " done" : "") + '" style="--hc:var(--' + h.color + ');--hci:var(--' + h.color + '-ink)">' +
+    '<span class="hbar" aria-hidden="true"></span>' +
+    '<div class="hinfo"><span class="hname">' + esc(h.name) + '</span><span class="hsub">' + sub + " · " + prog + "</span></div>" + ctl + "</li>";
 }
 function habitsPanel() {
   const k = todayKey();
-  const pending = state.habits.filter(h => !hDone(k, h)), feitos = state.habits.filter(h => hDone(k, h));
+  const feitos = state.habits.filter(h => hDone(k, h)).length;
   const head = '<div class="panel-head"><h2>Hábitos de hoje</h2></div>';
   if (!state.habits.length) return '<div class="panel">' + head + '<p class="hint">Você ainda não escolheu hábitos.</p><button class="btn primary" data-act="nav" data-v="habitos" style="justify-self:start">Criar o primeiro hábito</button></div>';
-  const body = pending.length ? '<div class="habits">' + pending.map(habitCard).join("") + "</div>" : '<div class="allset">Todos os hábitos de hoje estão feitos. Eles voltam amanhã.</div>';
-  const doneList = feitos.length && pending.length ? '<p class="hint">Já feitos hoje: ' + feitos.map(h => esc(h.name)).join(", ") + ".</p>" : "";
-  return '<div class="panel">' + head + body + doneList + "</div>";
+  const all = feitos === state.habits.length ? '<div class="allset">Todos os hábitos de hoje estão feitos. Eles voltam amanhã.</div>' : "";
+  return '<div class="panel">' + head + all + '<ul class="hlist">' + state.habits.map(habitLine).join("") + "</ul></div>";
 }
 
 /* ---------- OBJETIVOS ---------- */
@@ -1104,7 +1104,9 @@ document.addEventListener("click", e => {
     case "setnext": dayPlan(tk).next = id; ui.swap = false; save(); render(); break;
     /* habits */
     case "habit": {
-      const l = logDay(tk); l.h[id] = true; save(); render();
+      const l = logDay(tk);
+      if (l.h[id]) { l.h[id] = false; save(); render(); break; }
+      l.h[id] = true; save(); render();
       const h = state.habits.find(x => x.id === id);
       toast((h ? h.name : "Hábito") + " feito. Volta amanhã.", "Desfazer", () => { const l2 = logDay(todayKey()); l2.h[id] = false; save(); render(); });
       break;

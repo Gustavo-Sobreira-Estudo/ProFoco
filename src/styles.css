@@ -531,3 +531,36 @@ code{font-family:var(--f-mono);font-size:.85em;background:var(--paper);padding:1
 .tedit .metarow{display:grid;gap:4px}
 .tedit .metarow label{font-size:.8rem;color:var(--muted);font-weight:600}
 button.chip[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:1px}
+
+/* ---------- Rotina: um hábito por linha ---------- */
+.hlist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.hline{display:grid;grid-template-columns:6px minmax(0,1fr) auto;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:10px 10px 10px 0;background:var(--surface);min-height:60px;overflow:hidden}
+.hbar{align-self:stretch;margin:-10px 0;background:var(--hci)}
+.hinfo{display:grid;gap:2px;min-width:0}
+.hname{font-weight:600;overflow-wrap:anywhere}
+.hsub{font-size:.82rem;color:var(--muted)}
+.hline.done{background:color-mix(in srgb,var(--hc) 45%,var(--surface))}
+.hline.done .hname{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1.5px}
+.hcheck{width:44px;height:44px;border-radius:50%;border:2px solid var(--hci);background:var(--surface);color:transparent;display:grid;place-items:center;cursor:pointer;flex:none}
+.hcheck:hover{color:var(--hci)}
+.hcheck[aria-pressed="true"]{background:var(--hci);color:var(--on-ink)}
+.hnum{display:flex;align-items:center;gap:6px;font-size:.82rem;color:var(--muted)}
+.hnum input{width:68px;min-height:44px;text-align:right}
+.hnum span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- Celular: nada mais largo que a tela ---------- */
+html,body{overflow-x:clip}
+.habcard,.habcard-top,.habcard-grid>*{min-width:0}
+.habcard-top input{min-width:0;width:100%}
+.habcard-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+@media (max-width:760px){
+  .tabs .tab{flex:1 1 0;min-width:0;padding:6px 2px;font-size:clamp(.6rem,2.8vw,.72rem);letter-spacing:-.01em}
+  .tabs .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media (max-width:420px){
+  .head .seg{width:100%}
+  .head .seg button{flex:1 1 0;padding:8px 10px}
+  .habcard{padding:12px}
+}
+@media (max-width:420px){.hnum span{display:none}.hline{gap:10px}}
+.seg button{white-space:nowrap}
