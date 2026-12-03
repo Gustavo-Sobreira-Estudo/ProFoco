@@ -391,7 +391,7 @@ details.daydetails .wlist{margin-top:12px}
 .status #status-t{display:none}
 @media (max-width:1060px){.iconbtn-l{display:none}.iconbtn{padding:8px 10px}}
 @media (max-width:900px){.planrow{grid-template-columns:1fr}.habit.prod{grid-template-columns:1fr 1fr}}
-@media (max-width:760px){
+@media (max-width:1000px){
   body{padding-bottom:76px}
   html{scroll-padding-bottom:96px;scroll-padding-top:70px}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);justify-content:space-around;padding:6px 6px calc(6px + env(safe-area-inset-bottom));gap:0;overflow:visible}
@@ -401,7 +401,7 @@ details.daydetails .wlist{margin-top:12px}
   .toast{bottom:92px}
 }
 @media (max-width:1000px){.brand-t{display:none}.tab{padding:9px 12px}}
-@media (max-width:760px){.brand-t{display:inline}}
+@media (max-width:1000px){.brand-t{display:inline}}
 @media (max-width:420px){.brand-t{display:none}}
 @media (max-width:900px){.habit.prod{grid-template-columns:1fr 1fr;gap:18px}.prod .habit-name{grid-column:1/-1}}
 @media (max-width:520px){.habit.prod{grid-template-columns:1fr}}
@@ -553,7 +553,7 @@ html,body{overflow-x:clip}
 .habcard,.habcard-top,.habcard-grid>*{min-width:0}
 .habcard-top input{min-width:0;width:100%}
 .habcard-grid{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
-@media (max-width:760px){
+@media (max-width:1000px){
   .tabs .tab{flex:1 1 0;min-width:0;padding:6px 2px;font-size:clamp(.6rem,2.8vw,.72rem);letter-spacing:-.01em}
   .tabs .tab span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
@@ -567,7 +567,6 @@ html,body{overflow-x:clip}
 
 /* ---------- Computador ---------- */
 .tabs{justify-content:safe center}
-@media (min-width:761px) and (max-width:1000px){.tabs .tab svg{display:none}.tabs .tab{padding:9px 10px}}
 .cols,.col-main,.col-side{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-content:start}
 /* Celular e tablet: uma coluna, na ordem de uso (Pomodoro, tarefas, agenda, aviso, produtividade, se–então). */
 @media (max-width:1099px){
@@ -589,3 +588,17 @@ html,body{overflow-x:clip}
   .tcols .habit.prod{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
   .tcols .prod .habit-name{grid-column:1/-1}
 }
+/* Cabeçalho no computador: cabe também com o botão Reconectar e o relógio do Pomodoro. */
+@media (min-width:1001px){
+  .top-in{max-width:1320px;flex-wrap:nowrap}
+  .tabs{scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .iconbtn-l{display:none}
+  .iconbtn{padding:8px 10px}
+  .top-right{gap:8px}
+}
+@media (min-width:1001px) and (max-width:1240px){.tabs .tab svg{display:none}.tabs .tab{padding:9px 11px}.brand-t{display:none}}
+/* Relógio do Pomodoro compacto no topo (o texto completo fica no title). */
+.timer-pill{max-width:120px;padding:8px 12px}
+#timer-pill-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#reauth-btn{padding-left:12px;padding-right:12px}
