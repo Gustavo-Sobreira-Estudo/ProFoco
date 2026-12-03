@@ -388,7 +388,7 @@ details.daydetails .wlist{margin-top:12px}
 @media (max-width:560px){.habcard-grid .field:first-child{min-width:0}}
 .habs{display:grid;gap:12px}
 @media (pointer:coarse){.btn.small{min-height:42px}.tb{min-height:44px}.filter{min-height:44px}}
-@media (max-width:1280px){.status #status-t{display:none}}
+.status #status-t{display:none}
 @media (max-width:1060px){.iconbtn-l{display:none}.iconbtn{padding:8px 10px}}
 @media (max-width:900px){.planrow{grid-template-columns:1fr}.habit.prod{grid-template-columns:1fr 1fr}}
 @media (max-width:760px){
@@ -564,3 +564,28 @@ html,body{overflow-x:clip}
 }
 @media (max-width:420px){.hnum span{display:none}.hline{gap:10px}}
 .seg button{white-space:nowrap}
+
+/* ---------- Computador ---------- */
+.tabs{justify-content:safe center}
+@media (min-width:761px) and (max-width:1000px){.tabs .tab svg{display:none}.tabs .tab{padding:9px 10px}}
+.cols,.col-main,.col-side{display:grid;gap:18px;grid-template-columns:minmax(0,1fr);align-content:start}
+/* Celular e tablet: uma coluna, na ordem de uso (Pomodoro, tarefas, agenda, aviso, produtividade, se–então). */
+@media (max-width:1099px){
+  .tcols .col-main,.tcols .col-side{display:contents}
+  .o-focus{order:1}.o-plan{order:2}.o-agenda{order:3}.o-banner{order:4}.o-prod{order:5}.o-pins{order:6}
+}
+@media (max-width:999px){.rcols .col-side{display:none}}
+@media (min-width:1000px){
+  .rcols{grid-template-columns:minmax(0,1fr) 340px;align-items:start}
+  .rcols .col-side{position:sticky;top:84px}
+  .hweek{gap:16px}
+  .hwrow{display:grid;gap:6px}
+  .hwrow .wstrip{max-width:none}
+}
+@media (min-width:1100px){
+  .tcols{grid-template-columns:minmax(0,5fr) minmax(0,6fr);align-items:start}
+  .tcols .col-side{position:sticky;top:84px}
+  .tcols .digits{font-size:clamp(3.5rem,6vw,5.5rem)}
+  .tcols .habit.prod{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  .tcols .prod .habit-name{grid-column:1/-1}
+}

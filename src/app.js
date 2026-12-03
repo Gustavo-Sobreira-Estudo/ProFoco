@@ -382,11 +382,12 @@ function vTarefas() {
   return '<section class="view">' +
     '<div class="head"><div><p class="eyebrow">' + esc(fmtLong.format(now)) + '</p><h1>Tarefas</h1></div>' +
     '<p class="daysum"><b>' + td + "/" + tn + "</b> tarefas · <b>" + done + "/" + S.goal + "</b> pomodoros</p></div>" +
-    focusCard() + planPanel(k) + agendaHTML() + banner +
-    '<div class="panel">' + prodCard() + "</div>" +
-    (pinned.length ? '<div class="panel"><div class="panel-head"><h2>Se–então em destaque</h2><button class="btn small ghost" data-act="nav" data-v="seentao">Ver todos</button></div><ul class="plans-list">' +
+    '<div class="cols tcols"><div class="col-side">' + '<div class="o-focus">' + focusCard() + "</div>" +
+    '<div class="panel o-prod">' + prodCard() + "</div>" +
+    (pinned.length ? '<div class="panel o-pins"><div class="panel-head"><h2>Se–então em destaque</h2><button class="btn small ghost" data-act="nav" data-v="seentao">Ver todos</button></div><ul class="plans-list">' +
       pinned.map(p => '<li style="background:var(--' + (PCAT_COLOR[p.cat] || "sky") + ')"><span><b>' + esc(p.a) + ",</b> " + esc(p.b) + '.</span><button class="btn small" data-act="puse" data-id="' + p.id + '">Usei</button></li>').join("") +
-    "</ul></div>" : "") +
+    "</ul></div>" : "") + "</div>" +
+    '<div class="col-main"><div class="o-plan">' + planPanel(k) + '</div><div class="o-agenda">' + agendaHTML() + "</div>" + (banner ? '<div class="o-banner">' + banner + "</div>" : "") + "</div></div>" +
     '<details class="why"><summary>Por que funciona assim?</summary><p><b>Por que listar as tarefas antes?</b> Decidir de antemão o que fazer aproxima a intenção da ação (Gollwitzer e Sheeran, 2006). <b>Por que o descanso longo?</b> Sessões curtas de foco com pausas regulares tornam o trabalho sustentável (Boice, 1989, 1997); a cada 4 pomodoros a pausa é mais longa. <b>Por que acompanhar sequências?</b> Registrar o progresso aumenta o alcance de metas (Harkin et al., 2016).</p></details>' +
     "</section>";
 }
@@ -398,7 +399,7 @@ function vRotina() {
   const k = todayKey(), feitos = state.habits.filter(h => hDone(k, h)).length;
   return '<section class="view">' + rotinaHead("hoje") +
     (state.habits.length ? '<p class="daysum"><b>' + feitos + "/" + state.habits.length + "</b> hábitos feitos hoje</p>" : "") +
-    habitsPanel() +
+    '<div class="cols rcols"><div class="col-main">' + habitsPanel() + "</div>" + (state.habits.length ? '<div class="col-side">' + habitsWeek() + "</div>" : "") + "</div>" +
     '<details class="why"><summary>Por que funciona assim?</summary><p><b>Por que poucos hábitos?</b> Hábitos levam em média cerca de dois meses para ficar automáticos, com muita variação entre pessoas (Lally et al., 2010). <b>Por que marcar todo dia?</b> Registrar o progresso aumenta o alcance de metas (Harkin et al., 2016), e falhar um dia não interrompe a formação do hábito (Lally et al., 2010).</p></details>' +
     "</section>";
 }
@@ -559,6 +560,14 @@ function habitLine(h) {
   return '<li class="hline' + (ok ? " done" : "") + '" style="--hc:var(--' + h.color + ');--hci:var(--' + h.color + '-ink)">' +
     '<span class="hbar" aria-hidden="true"></span>' +
     '<div class="hinfo"><span class="hname">' + esc(h.name) + '</span><span class="hsub">' + sub + " · " + prog + "</span></div>" + ctl + "</li>";
+}
+/* Só no computador: a semana de cada hábito ao lado da lista. */
+function habitsWeek() {
+  return '<div class="panel hweek"><div class="panel-head"><h2>Esta semana</h2></div>' + state.habits.map(h => {
+    const test = kk => hDone(kk, h);
+    const st = h.per === "week" ? plural(weeklyStreak(h), "semana seguida", "semanas seguidas") : plural(dailyStreak(test), "dia seguido", "dias seguidos") + " · recorde " + bestDaily(test);
+    return '<div class="hwrow"><div class="habit-name"><span class="swatch" style="background:var(--' + h.color + '-ink)"></span>' + esc(h.name) + '</div><span class="hint">' + st + "</span>" + weekStrip(test, h.color) + "</div>";
+  }).join("") + "</div>";
 }
 function habitsPanel() {
   const k = todayKey();
