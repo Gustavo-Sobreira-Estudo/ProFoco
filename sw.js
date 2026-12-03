@@ -1,6 +1,6 @@
 // Service worker do ProFoco: deixa o app abrir offline (instalável como PWA).
 // Ao mudar qualquer arquivo do app, aumente CACHE para forçar a atualização.
-const CACHE = "profoco-v19";
+const CACHE = "profoco-v20";
 const SHELL = [
   "./",
   "./index.html",

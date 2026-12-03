@@ -310,13 +310,13 @@ function fmtMs(ms) { const s = Math.ceil(ms / 1000); return pad(Math.floor(s / 6
 function finishTimer(early) {
   const t = ui.timer; if (!t) return;
   const elapsed = t.total - timeLeft();
-  ui.timer = null; if (t.taskId) ui.lastTask = t.taskId;
+  ui.timer = null; ui.lastTask = t.taskId || null;
   if (t.phase === "focus") {
     const counts = !early || elapsed >= t.total / 2;
     if (counts) { const l = logDay(todayKey()); l.s = (l.s || 0) + 1; l.g = state.settings.goal; save(); }
     if (!early) beep();
     toast(counts ? "Pomodoro registrado." : "Encerrada antes da metade: não contou. Tudo bem.");
-    ui.step = "after"; ui.afterDone = null;
+    ui.step = "after"; ui.afterDone = null; ui.afterCounted = counts;
   } else {
     if (!early) { beep(); toast("Descanso terminado."); }
     ui.step = early ? null : "breakend";
@@ -462,7 +462,7 @@ function focusCard() {
     return focusShell({
       live: true, color: c, pct: 100 * (1 - left / T.total), digits: fmtMs(left),
       eyebrow: (T.phase === "focus" ? "Foco" : brkName) + (T.paused ? " · pausado" : ""),
-      title: T.phase === "focus" && it ? esc(it.title) + (metaText(it) ? ' <span class="muted fmeta">· ' + metaText(it) + "</span>" : "") : (T.phase === "break" ? "Hora de descansar" : ""),
+      title: T.phase === "focus" ? (it ? esc(it.title) + (metaText(it) ? ' <span class="muted fmeta">· ' + metaText(it) + "</span>" : "") : "Foco livre") : "Hora de descansar",
       extra: T.phase === "focus" ? '<p class="hint" style="margin-bottom:6px">Como você está agora? (opcional) · Espaço pausa e continua</p><div class="feel">' + opts.map(o => '<button data-act="feel2" data-v="' + esc(o) + '" aria-pressed="' + feelToday.includes(o) + '">' + esc(o) + "</button>").join("") + "</div>" : '<p class="muted">Levante, beba água, olhe para longe. O celular continua longe.</p>',
       buttons: (T.paused ? '<button class="btn primary" data-act="resume">Continuar</button>' : '<button class="btn" data-act="pause">Pausar</button>') +
         '<button class="btn" data-act="stop">' + (T.phase === "focus" ? "Encerrar sessão" : "Pular descanso") + "</button>"
@@ -476,20 +476,22 @@ function focusCard() {
         extra: '<p class="muted">Hora de descansar.</p>', buttons: brkBtn + '<button class="btn" data-act="endday">Agora não</button>' });
     }
     const linked = t && t.node && node(t.node) && !node(t.node).done;
-    return focusShell({ live: true, color: c, pct: 100, digits: "00:00", eyebrow: "Tempo! Pomodoro " + n + " concluído",
+    return focusShell({ live: true, color: c, pct: 100, digits: "00:00", eyebrow: ui.afterCounted === false ? "Sessão encerrada" : "Tempo! Pomodoro " + n + " concluído",
       title: t ? "“" + esc(t.title) + "”" : "Bom trabalho.",
-      extra: (br.long ? '<p class="muted">Você completou 4 pomodoros: o descanso agora é o longo.</p>' : '<p class="muted">Descanse agora ou conclua a tarefa, se ela terminou.</p>') +
+      extra: (br.long ? '<p class="muted">Você completou 4 pomodoros: o descanso agora é o longo.</p>' : '<p class="muted">' + (t ? "Descanse agora ou conclua a tarefa, se ela terminou." : "Descanse agora.") + "</p>") +
         (linked ? '<button class="btn small ghost" data-act="afteryes" data-node="1">Concluir a tarefa e a meta “' + esc(node(t.node).title) + "”</button>" : ""),
-      buttons: brkBtn + (t ? '<button class="btn" data-act="afteryes">Concluir</button>' : "") });
+      buttons: brkBtn + (t ? '<button class="btn" data-act="afteryes">Concluir</button>' : '<button class="btn" data-act="endday">Agora não</button>') });
   }
   /* Pronto para começar: sem timer rodando, o relógio já aparece e a pessoa só toca em Iniciar. */
   const nx = nextItem(), fromBreak = ui.step === "breakend";
   return focusShell({
     color: nx ? taskColor(nx) : "lilac", pct: 0, digits: fmtMs(S.focus * 60000),
     eyebrow: fromBreak ? "Descanso terminado" : "Pronto para começar",
-    title: nx ? esc(nx.title) + (metaText(nx) ? ' <span class="muted fmeta">· ' + metaText(nx) + "</span>" : "") : "Nenhuma tarefa pendente",
-    extra: '<p class="muted">' + (nx ? "Toque em Iniciar quando estiver pronto. São " + S.focus + " minutos de foco." : "Escreva uma tarefa abaixo para começar.") + "</p>",
-    buttons: '<button class="btn primary" data-act="tstart" data-id="' + (nx ? nx.id : "") + '"' + (nx ? "" : " disabled") + ">▶ Iniciar</button>"
+    title: nx ? esc(nx.title) + (metaText(nx) ? ' <span class="muted fmeta">· ' + metaText(nx) + "</span>" : "") : "Pomodoro livre",
+    extra: '<p class="muted">' + (nx ? "Toque em Iniciar quando estiver pronto. São " + S.focus + " minutos de foco." : "Sem tarefa: só " + S.focus + " minutos de foco. Se quiser, escreva uma tarefa para acompanhar o que fez.") + "</p>",
+    buttons: nx
+      ? '<button class="btn primary" data-act="tstart" data-id="' + nx.id + '">▶ Iniciar</button><button class="btn ghost" data-act="freestart" title="Foco sem ligar a uma tarefa">Pomodoro livre</button>'
+      : '<button class="btn primary" data-act="freestart">▶ Iniciar</button>'
   });
 }
 function taskEditRow(it) {
@@ -1065,6 +1067,12 @@ document.addEventListener("click", e => {
       if (ui.timer && ui.timer.phase === "focus" && ui.timer.taskId === id) { if (ui.timer.paused) { ui.timer.endAt = Date.now() + ui.timer.left; ui.timer.paused = false; } ui.step = "running"; save(); render(); break; }
       if (ui.timer) abandonTimer();
       save(); startTimer("focus", S.focus, id);
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) {}
+      break;
+    }
+    case "freestart": {
+      primeAudio(); if (ui.timer) abandonTimer();
+      startTimer("focus", S.focus, null);
       try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (err) {}
       break;
     }
